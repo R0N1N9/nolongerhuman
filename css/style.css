@@ -83,6 +83,7 @@ body.live #cursor { display: block; }
 .panel h1 { font-weight: 400; font-size: clamp(2.2rem, 5vw, 3.6rem); margin: 0 0 .1em; letter-spacing: .01em; }
 .panel h2 { font-weight: 400; font-size: 1.9rem; margin: 0 0 .8em; }
 .panel p { line-height: 1.6; margin: 0 0 1.1em; color: #cfcac0; }
+.panel .lead { font-size: 1.35rem; line-height: 1.45; color: var(--ink); margin-bottom: 1.4em; }
 .panel .sub { color: var(--amber); font-style: italic; margin-bottom: 2em; }
 .panel .small { font-size: .88rem; color: var(--dim); margin-top: 2.2em; }
 .panel a { color: var(--amber); }
