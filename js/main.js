@@ -7,7 +7,7 @@ const el = { stage: $('stage'), line: $('line'), chapter: $('chapter'), hint: $(
   clock: $('clock'), clockTime: $('clock-time'), clockNight: $('clock-night'), cursor: $('cursor'),
   threshold: $('threshold'), quiet: $('quiet'), after: $('after') };
 
-const KEYS = ['warm', 'numb', 'flat', 'fog', 'night', 'wired', 'glass', 'signal', 'grief', 'ember'];
+const KEYS = ['warm', 'numb', 'flat', 'fog', 'night', 'wired', 'glass', 'signal', 'grief', 'ember', 'pill', 'hollow'];
 const P = Object.fromEntries(KEYS.map((k) => [k, 0]));   // where the body is
 const T = { ...P, warm: 0.7 };                           // where it is being taken
 const params = new URLSearchParams(location.search);
@@ -20,15 +20,17 @@ let K = 1;                 // intensity: 1 full, .5 gentle
 let live = false, paused = false, locked = true, ended = false;
 let ci = 0, li = -1, line = null, wait = null, shownAt = 0, touches = 0;
 let holding = false, holdT = 0, altTimer = 0, altI = 0, wordTimer = 0;
-let beat = 0, zap = 0, zapY = 0, kick = 0, quiet = 0;
+let beat = 0, zap = 0, zapY = 0, kick = 0, quiet = 0, shock = 9, shockAmp = 0;
+let clockNow = 194, clockTo = 194;
+const impact = (amp) => { shock = 0; shockAmp = amp * K; };
 const ptr = { x: innerWidth / 2, y: innerHeight / 2, cx: innerWidth / 2, cy: innerHeight / 2, travel: 0 };
 const ripples = Array.from({ length: 8 }, () => ({ x: 0, y: 0, age: 0, w: 0 }));
 let ri = 0;
 
 // ---------- text ----------
 function setText(text) {
-  el.line.innerHTML = text.split(' ').map((w) =>
-    `<span class="w">${w.replace(/\*(.+?)\*/, '<em>$1</em>')}</span>`).join(' ');
+  el.line.innerHTML = text.split(' ').map((w, i) =>
+    `<span class="w" style="animation-delay:${i * 45}ms">${w.replace(/\*(.+?)\*/, '<em>$1</em>')}</span>`).join(' ');
 }
 
 function showLine(L) {
@@ -38,7 +40,7 @@ function showLine(L) {
     if (line !== L) return;
     if (L.set) Object.assign(T, L.set);
     if (L.cue) sound.cue(L.cue);
-    if (L.clock) { el.clockTime.textContent = L.clock[0]; el.clockNight.textContent = `night ${L.clock[1]}`; }
+    if (L.clock) { clockTo = L.clock[0] + (L.clock[0] < clockNow ? 1440 : 0); el.clockNight.textContent = `night ${L.clock[1]}`; }
     setText(L.t);
     el.line.classList.toggle('doctor', L.voice === 'doctor');
     el.line.classList.add('on');
@@ -47,7 +49,7 @@ function showLine(L) {
     el.hint.textContent = { touch: 'move · touch', hold: 'press and hold', take: '' }[wait] ?? '·';
     void el.hint.offsetWidth; el.hint.classList.add('on');
     shownAt = performance.now(); locked = false;
-  }, 650);
+  }, 450);
 }
 
 function gotoChapter(i) {
@@ -58,9 +60,13 @@ function gotoChapter(i) {
   el.line.classList.remove('on'); el.hint.classList.remove('on'); el.pill.hidden = true;
   el.clock.hidden = true;
   el.chapter.innerHTML = `<div class="n">${ch.n}</div><div class="t">${ch.title}</div>`;
-  setTimeout(() => { if (ci === i) el.chapter.classList.add('on'); }, 700);
-  setTimeout(() => { if (ci === i) el.chapter.classList.remove('on'); }, 3600);
-  setTimeout(() => { if (ci === i) { el.clock.hidden = ch.id !== 'night'; next(); } }, 4800);
+  setTimeout(() => {
+    if (ci !== i) return;
+    el.chapter.classList.add('on');
+    if (i > 0) { sound.cue('hit'); impact(0.6); }
+  }, 350);
+  setTimeout(() => { if (ci === i) el.chapter.classList.remove('on'); }, 2300);
+  setTimeout(() => { if (ci === i) { el.clock.hidden = ch.id !== 'night'; next(); } }, 3000);
 }
 
 function next() {
@@ -71,7 +77,7 @@ function next() {
 
 function advance(force) {
   if (!live || paused || locked || ended) return;
-  if (performance.now() - shownAt < 900) return;
+  if (performance.now() - shownAt < 700) return;
   if (wait && !force) return;
   next();
 }
@@ -88,7 +94,7 @@ function ripple(x, y, strength) {
   r.x = (x - innerWidth / 2) / innerHeight; r.y = (innerHeight / 2 - y) / innerHeight; r.age = 0;
   r.w = strength * (1 - P.numb * 0.93);
   sound.touch(x / innerWidth, strength, P);
-  if (wait === 'touch' && ++touches >= 7) { wait = null; locked = true; setTimeout(next, 2200); }
+  if (wait === 'touch' && ++touches >= 5) { wait = null; locked = true; setTimeout(next, 1600); }
 }
 
 addEventListener('pointermove', (e) => {
@@ -109,14 +115,23 @@ addEventListener('pointerup', (e) => {
   advance(false);
 });
 addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
-el.pill.addEventListener('click', () => { if (wait !== 'take') return; wait = null; el.pill.hidden = true; sound.cue('swallow'); next(); });
+// the light becomes the pill; you take it; what comes back is a ring
+function take() {
+  if (wait !== 'take') return;
+  wait = null; el.pill.hidden = true; locked = true;
+  T.pill = 0; T.hollow = 1; T.warm = 0.75;
+  sound.cue('swallow'); impact(1);
+  el.line.classList.remove('on'); el.hint.classList.remove('on');
+  setTimeout(next, 2600);
+}
+el.pill.addEventListener('click', take);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && live && !ended) return setQuiet(!paused);
   if (e.target.closest('.panel')) return;
   if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
-    if (wait === 'take') sound.cue('swallow');
-    el.pill.hidden = true; holding = false;
+    if (wait === 'take') return take();
+    holding = false;
     advance(true);
   }
 });
@@ -149,13 +164,22 @@ let last = performance.now(), time = 0;
 function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; time += dt;
   const ease = 1 - Math.exp(-dt / 2.2);
-  for (const k of KEYS) P[k] += (T[k] - P[k]) * ease;
+  const snap = 1 - Math.exp(-dt / 0.6);
+  for (const k of KEYS) P[k] += (T[k] - P[k]) * (k === 'pill' || k === 'hollow' ? snap : ease);
+  shock += dt;
+  if (clockNow < clockTo) {            // the hours go by without you
+    clockNow = Math.min(clockTo, clockNow + dt * Math.max(60, (clockTo - clockNow) * 2.5));
+    const m = Math.floor(clockNow) % 1440;
+    el.clockTime.textContent = `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`;
+    if (clockNow >= clockTo) clockNow = clockTo % 1440;
+  }
+  const restless = holding ? Math.min(1, holdT / 4) : 0;
   quiet += ((paused ? 1 : 0) - quiet) * (1 - Math.exp(-dt * 6));
 
-  if (!paused) sound.update(P, dt);
+  if (!paused) sound.update(P, dt, restless);
   if (sound.beat) { beat = 1; sound.beat = 0; }
   if (sound.zap) { zap = 1; zapY = Math.random() * 0.7 - 0.35; sound.zap = 0; }
-  if (sound.kick) { kick = 1; sound.kick = 0; }
+  if (sound.kick) { kick = 1; sound.kick = 0; impact(0.8); }
   beat *= Math.exp(-dt * 7); zap *= Math.exp(-dt * 14); kick *= Math.exp(-dt * 3.5);
 
   // the instruction is to hold still; the body declines
@@ -163,8 +187,6 @@ function frame(nowMs) {
     holdT += dt;
     if (holdT > 5.5) { holding = false; wait = null; next(); }
   }
-  const restless = holding ? Math.min(1, holdT / 4) : 0;
-
   // behind glass, your hand arrives after you send it
   const follow = 1 - Math.exp(-dt * (30 + (1.7 - 30) * P.glass));
   ptr.cx += (ptr.x - ptr.cx) * follow; ptr.cy += (ptr.y - ptr.cy) * follow;
@@ -198,7 +220,7 @@ function frame(nowMs) {
   }
 
   visual.render({
-    t: time, P, shake, ripples, beat: beat * K, zap: zap * K, zapY, quiet,
+    t: time, P, shake, ripples, beat: beat * K, zap: zap * K, zapY, quiet, shock, shockAmp,
     ptr: [(ptr.cx - innerWidth / 2) / innerHeight, (innerHeight / 2 - ptr.cy) / innerHeight],
   });
   requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 # No Longer Human: design
 
-An interactive audiovisual piece that puts a person inside psychiatric medication harm for ten
+An interactive audiovisual piece that puts a person inside psychiatric medication harm for five
 minutes: PSSD and bodily numbness, anhedonia, brain fog, severe insomnia, nervous system
 dysregulation and akathisia, depersonalisation and derealisation, psychosis, and what all of it
 does to a person's sense of self.
@@ -24,7 +24,7 @@ From then on the piece is the story of that one action failing in different ways
 | Chapter | Injury | What happens to the image | What happens to the sound | What happens to your touch |
 |---|---|---|---|---|
 | I Before | | Warm, flowing, saturated | Detuned chord, slow filter, long reverb | Ripple and a ringing note |
-| II The prescription | | Unchanged | Unchanged | You click the pill yourself |
+| II The prescription | | The light reshapes into a two-tone pill. Taken, it returns as a hollow ring, and stays one | A sub-bass impact and a shock wave through the field | You take it yourself |
 | III Numb | PSSD, bodily numbness | The light turns to grey stone; its glow pulls in | Notes thin out | Ripples shrink to nothing; the note becomes a dull knock |
 | IV Flat | Anhedonia | Colour and contrast drain | The same chord as bare sine waves, no room | Registers; means nothing |
 | V Fog | Cognitive fog | Fine detail dissolves into haze | High frequencies close down | Words in the text go missing while you read |
@@ -33,7 +33,7 @@ From then on the piece is the story of that one action failing in different ways
 | VIII Glass | DP/DR | The world shrinks into a pane with a misaligned double | Everything moves to another room | Your hand arrives late, and so does its sound |
 | IX Signal | Psychosis | Colour returns; the field forms rings around you and looks back | Almost-words, off to one side | Text rewrites itself; random words glow with significance |
 | X The room | Medical disbelief | Flat, grey, distant | Dry | The doctor's lines, in a colder typeface |
-| XI What's left | Grief for the self | Black, one ember | Slow heart | |
+| XI What's left | Grief for the self | Black; an ember lights inside the ring | Slow heart | |
 | XII Witness | | The ember answers, faintly | A note, quietly | A small ripple comes back |
 
 ## Principles
@@ -41,7 +41,7 @@ From then on the piece is the story of that one action failing in different ways
 1. **Subtraction over spectacle.** The frightening chapters (wired, signal) are short. The quiet ones
    (numb, flat, glass) carry the weight, because that is the proportion people describe.
 2. **The viewer's own hand is the instrument.** Nothing is merely shown that could be done to them.
-3. **One system.** A ten-value symptom vector drives the shader, the synthesiser, the text and the
+3. **One system.** A twelve-value symptom vector drives the shader, the synthesiser, the text and the
    cursor together, so the senses never disagree about what is happening.
 4. **Plain first-person language.** Specific, unliterary, no metaphors a patient wouldn't use.
 5. **The harm has two parts**: the injury, and being told it didn't happen. Chapter X is not optional.
@@ -74,7 +74,8 @@ witness`). `?gentle` preselects gentler mode.
 
 ## Plan
 
-**Done (v0.1):** the full twelve-chapter arc, playable start to finish in a browser.
+**Done (v0.2):** the full twelve-chapter arc in about five minutes, playable start to finish in a
+browser. Every chapter lands with a sub-bass hit and a pressure wave.
 
 **Next, in order of value:**
 

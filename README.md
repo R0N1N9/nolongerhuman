@@ -4,7 +4,7 @@ An interactive audiovisual experience of psychiatric medication harm, from the i
 bodily numbness, anhedonia, brain fog, insomnia, nervous system dysregulation, depersonalisation
 and derealisation, psychosis, and not being believed.
 
-About ten minutes. Headphones, dark room, full screen.
+About five minutes. Headphones, dark room, full screen.
 
 ## Run
 

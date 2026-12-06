@@ -48,6 +48,14 @@ export class Sound {
     // tinnitus and the hum of a house at 3am
     this.tin = ctx.createGain(); this.tin.gain.value = 0; this.tin.connect(out);
     for (const f of [7400, 7437]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(this.tin); o.start(); }
+    // signal: a tritone that never resolves. surge: adrenaline, as noise
+    this.sig = ctx.createGain(); this.sig.gain.value = 0; this.sig.connect(out); this.sig.connect(rv);
+    const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 700; sf.connect(this.sig);
+    for (const f of [110, 155.56, 156.4]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(sf); o.start(); }
+    this.surge = ctx.createGain(); this.surge.gain.value = 0; this.surge.connect(out);
+    const sn = ctx.createBufferSource(); sn.buffer = nb; sn.loop = true;
+    const sb = this.surgeF = ctx.createBiquadFilter(); sb.type = 'bandpass'; sb.frequency.value = 900; sb.Q.value = 0.8;
+    sn.connect(sb); sb.connect(this.surge); sn.start();
     this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(out);
     const ho = ctx.createOscillator(); ho.type = 'sawtooth'; ho.frequency.value = 50;
     const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 220; ho.connect(hf); hf.connect(this.hum); ho.start();
@@ -90,7 +98,16 @@ export class Sound {
       n.connect(f); f.connect(g); g.connect(this.out); g.connect(this.rv);
       this._thump(now, 0.7 * this.k, 60); this.kick = 1;
     } else if (name === 'zap') this._zap(now);
-    else if (name === 'swallow') this._thump(now, 0.35, 110);
+    else if (name === 'hit' || name === 'swallow') {
+      // a chapter lands in the chest
+      const big = name === 'swallow' ? 1 : 0.6, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(62, now); o.frequency.exponentialRampToValueAtTime(27, now + 1.4);
+      this._env(g, now, 0.9 * big * (0.5 + 0.5 * this.k), 0.008, 1.9); o.connect(g); g.connect(this.out);
+      o.start(now); o.stop(now + 2.1);
+      const n = this._noise(now, 1.2), f = c.createBiquadFilter(), ng = c.createGain();
+      f.type = 'lowpass'; f.frequency.setValueAtTime(1400, now); f.frequency.exponentialRampToValueAtTime(90, now + 1);
+      this._env(ng, now, 0.3 * big * this.k, 0.004, 1); n.connect(f); f.connect(ng); ng.connect(this.out); ng.connect(this.rv);
+    }
   }
 
   _zap(now) {
@@ -122,29 +139,32 @@ export class Sound {
     n.connect(hp); hp.connect(f1); hp.connect(f2); f1.connect(g); f2.connect(g); g.connect(p); p.connect(this.out); p.connect(this.rv);
   }
 
-  update(P, dt) {
+  update(P, dt, restless = 0) {
     const c = this.ctx; if (!c) return;
     const now = c.currentTime, k = this.k, set = (param, v, tc = 0.6) => param.setTargetAtTime(v, now, tc);
     set(this.warm.gain, P.warm * (1 - P.flat) * (1 - P.night) * 0.55);
     set(this.flat.gain, P.flat * 0.5);
     set(this.tin.gain, (P.night * 0.008 + P.wired * 0.013 + P.signal * 0.005) * k);
     set(this.hum.gain, P.night * 0.07);
+    set(this.sig.gain, P.signal * 0.05);
+    set(this.surge.gain, (restless * 0.3 + P.wired * 0.02) * k, 0.15);
+    set(this.surgeF.frequency, 900 + restless * 3200, 0.15);
     // fog muffles, glass puts the whole world in another room
     const cut = Math.exp(Math.log(18000) + (Math.log(2200) - Math.log(18000)) * P.fog);
     set(this.lp.frequency, cut + (700 - cut) * P.glass, 0.4);
 
     this.hbT -= dt;
     if (this.hbT <= 0) {
-      const period = 60 / (58 + P.wired * 72), lvl = P.wired * 0.5 + P.night * 0.2 + P.grief * 0.22;
+      const period = 60 / (58 + P.wired * 72), lvl = P.wired * 0.65 + P.night * 0.25 + P.grief * 0.3;
       this.hbT = period;
       if (lvl > 0.03) { this._thump(now, lvl); this._thump(now + period * 0.3, lvl * 0.65, 60); this.beat = 1; }
     }
-    if (P.night > 0.3) {
+    if (P.night > 0.1) {
       this.tickT -= dt;
       if (this.tickT <= 0) {
         this.tickT = 1;
         const n = this._noise(now, 0.02), f = c.createBiquadFilter(), g = c.createGain();
-        f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3; this._env(g, now, 0.05 * P.night, 0.001, 0.012);
+        f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3; this._env(g, now, 0.05 * Math.max(P.night, 0.5), 0.001, 0.012);
         n.connect(f); f.connect(g); g.connect(this.out);
       }
     }

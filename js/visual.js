@@ -8,7 +8,7 @@ precision highp float;
 out vec4 o;
 uniform vec2 uRes, uPtr, uShake;
 uniform float uT, uWarm, uNumb, uFlat, uFog, uNight, uWired, uGlass, uSignal, uGrief, uEmber;
-uniform float uBeat, uZap, uZapY, uQuiet;
+uniform float uBeat, uZap, uZapY, uQuiet, uPill, uHollow, uShock, uShockAmp;
 uniform vec4 uRip[8];
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -59,15 +59,20 @@ vec3 scene(vec2 p){
 
   // the self
   float breath = 1. + .04 * sin(uT * .8) + uBeat * .03;
-  float R = mix(.2, .03, uGrief) * (1. - uNight * .45) * breath;
+  float R = mix(.2, .13, uGrief) * (1. - uNight * .4) * breath;
+  float rr = mix(R, .085, uPill);
   float d = length(p);
-  float dead = uNumb * (1. - uEmber);
-  vec3 warmc = mix(vec3(1., .72, .42), vec3(1., .46, .2), uGrief);
-  vec3 selfc = mix(warmc, vec3(.4, .41, .43), dead) * (1. - uNight * .6);
-  float glow = exp(-max(d - R, 0.) * mix(5., 24., max(dead, uGrief * .8)));
-  col += selfc * glow * mix(.55, .1, dead) * (1. + uEmber * .6);
-  float inner = fbm(p * 6. + q * 2. + uT * .1, 1.);
-  col = mix(col, selfc * (.72 + .4 * inner), under(R, .008, d));
+  float sd = length(vec2(max(abs(p.x) - uPill * .17, 0.), p.y)) - rr;       // circle to capsule
+  float dead = uNumb;
+  vec3 selfc = mix(vec3(1., .72, .42), vec3(.4, .41, .43), dead) * (1. - uNight * .6) * (1. - uGrief * .55);
+  vec3 pillc = mix(vec3(.98, .97, .94), vec3(.62, .74, .9), smoothstep(-.004, .004, p.x)) * (.9 + .1 * smoothstep(.0, -.06, sd));
+  float hole = uHollow > .001 ? under(uHollow * (rr - .014), .006, d) : 0.;  // emptied from the centre out
+  float glow = exp(-max(sd, 0.) * mix(5., 24., max(dead, uGrief * .8)));
+  col += mix(selfc, vec3(.85, .9, 1.), uPill) * glow * mix(.55, .1, dead) * (1. - hole * .9) * (1. - uPill * .45);
+  float inner = fbm(p * 6. + q * 2. + uT * .1, 1.) * (1. - uPill);
+  col = mix(col, mix(selfc * (.72 + .4 * inner), pillc, uPill), under(0., .008, sd) * (1. - hole));
+  // what stays lit, inside the ring
+  col += vec3(1., .5, .2) * uEmber * (exp(-d * 30.) * 1.3 + exp(-d * 7.) * .22) * (1. + uBeat * .5);
 
   // touch
   for (int i = 0; i < 8; i++) {
@@ -82,9 +87,14 @@ vec3 scene(vec2 p){
 
 void main(){
   vec2 uv = (gl_FragCoord.xy - .5 * uRes) / uRes.y + uShake;
+  // impact: a pressure wave through the whole field
+  float sw = exp(-pow((length(uv) - uShock * .9) * 8., 2.)) * exp(-uShock * 1.5) * uShockAmp;
+  uv += normalize(uv + 1e-5) * sw * .06;
   float gs = 1. + uGlass * .55;
   vec2 p = uv * gs;
   vec3 col = scene(p);
+  if (uWired > .3) col.r = scene(p + vec2((uWired - .3) * .007 * (1. + uBeat * 2.5), 0.)).r;   // nerves misfiring
+  col += col * sw * .8;
 
   if (uGlass > .01) {
     col = mix(col, scene(p + vec2(.035, .012) * uGlass), .35 * uGlass);   // a second, misaligned world
@@ -114,7 +124,7 @@ void main(){
 }`;
 
 const NAMES = ['uRes', 'uPtr', 'uShake', 'uT', 'uWarm', 'uNumb', 'uFlat', 'uFog', 'uNight', 'uWired', 'uGlass',
-  'uSignal', 'uGrief', 'uEmber', 'uBeat', 'uZap', 'uZapY', 'uQuiet', 'uRip'];
+  'uSignal', 'uGrief', 'uEmber', 'uBeat', 'uZap', 'uZapY', 'uQuiet', 'uRip', 'uPill', 'uHollow', 'uShock', 'uShockAmp'];
 
 export function createVisual(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
@@ -159,6 +169,8 @@ export function createVisual(canvas) {
       gl.uniform1f(U.uEmber, P.ember);
       gl.uniform1f(U.uBeat, s.beat); gl.uniform1f(U.uZap, s.zap); gl.uniform1f(U.uZapY, s.zapY);
       gl.uniform1f(U.uQuiet, s.quiet);
+      gl.uniform1f(U.uPill, P.pill); gl.uniform1f(U.uHollow, P.hollow);
+      gl.uniform1f(U.uShock, s.shock); gl.uniform1f(U.uShockAmp, s.shockAmp);
       s.ripples.forEach((r, i) => { rip[i * 4] = r.x * gs; rip[i * 4 + 1] = r.y * gs; rip[i * 4 + 2] = r.age; rip[i * 4 + 3] = r.w; });
       gl.uniform4fv(U.uRip, rip);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
