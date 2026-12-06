@@ -12,4 +12,7 @@ About five minutes. Headphones, dark room, full screen.
 
 then open <http://localhost:8000>. There is no build step and there are no dependencies.
 
+The start screen offers three ways in: flat, look-around 3D, and VR when the page is opened in a
+headset browser (WebXR, which needs HTTPS and its own top-level page).
+
 See [DESIGN.md](DESIGN.md) for the concept, the chapter map, the care measures and the plan.

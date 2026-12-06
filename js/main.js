@@ -1,5 +1,6 @@
 import { CHAPTERS } from './score.js';
 import { createVisual } from './visual.js';
+import { createSpace } from './space.js';
 import { Sound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@ try { visual = createVisual($('gl')); } catch (e) { console.error(e); visual = {
 const sound = new Sound();
 
 let K = 1;                 // intensity: 1 full, .5 gentle
+let mode = 'flat', space = null, xr = null, sweep = 0;   // 'space': the world is around you (screen or headset)
 let live = false, paused = false, locked = true, ended = false;
 let ci = 0, li = -1, line = null, wait = null, shownAt = 0, touches = 0;
 let holding = false, holdT = 0, altTimer = 0, altI = 0, wordTimer = 0;
@@ -24,7 +26,7 @@ let beat = 0, zap = 0, zapY = 0, kick = 0, quiet = 0, shock = 9, shockAmp = 0;
 let clockNow = 194, clockTo = 194;
 const impact = (amp) => { shock = 0; shockAmp = amp * K; };
 const ptr = { x: innerWidth / 2, y: innerHeight / 2, cx: innerWidth / 2, cy: innerHeight / 2, travel: 0 };
-const ripples = Array.from({ length: 8 }, () => ({ x: 0, y: 0, age: 0, w: 0 }));
+const ripples = Array.from({ length: 8 }, () => ({ x: 0, y: 0, dir: null, age: 0, w: 0 }));
 let ri = 0;
 
 // ---------- text ----------
@@ -85,7 +87,7 @@ function advance(force) {
 function finish() {
   ended = true;
   el.line.classList.remove('on'); el.hint.classList.remove('on');
-  setTimeout(() => { document.body.classList.remove('live'); el.after.hidden = false; }, 2500);
+  setTimeout(() => { document.body.classList.remove('live'); el.after.hidden = false; if (xr) xr.end(); }, 2500);
 }
 
 // ---------- touch ----------
@@ -93,7 +95,8 @@ function ripple(x, y, strength) {
   const r = ripples[ri]; ri = (ri + 1) % 8;
   r.x = (x - innerWidth / 2) / innerHeight; r.y = (innerHeight / 2 - y) / innerHeight; r.age = 0;
   r.w = strength * (1 - P.numb * 0.93);
-  sound.touch(x / innerWidth, strength, P);
+  r.dir = mode === 'space' ? [...space.ptr] : null;
+  sound.touch(r.dir ? 0.5 + Math.atan2(r.dir[0], -r.dir[2]) / Math.PI : x / innerWidth, strength, P, r.dir);
   if (wait === 'touch' && ++touches >= 5) { wait = null; locked = true; setTimeout(next, 1600); }
 }
 
@@ -106,14 +109,23 @@ addEventListener('pointerdown', (e) => {
   if (!live || paused || ended || e.target.closest('.panel')) return;
   ptr.x = e.clientX; ptr.y = e.clientY;
   if (e.pointerType !== 'mouse') { ptr.cx = ptr.x; ptr.cy = ptr.y; }
-  ripple(ptr.x, ptr.y, 1);
-  if (wait === 'hold') { holding = true; holdT = 0; }
+  press();
 });
 addEventListener('pointerup', (e) => {
-  if (holding) { holding = false; holdT = 0; return; }
-  if (e.target === el.pill || e.target.closest('.panel')) return;
-  advance(false);
+  if (!holding && ((mode === 'flat' && e.target === el.pill) || e.target.closest('.panel'))) return;
+  release();
 });
+// a click, a tap, or a trigger pull
+function press() {
+  if (!live || paused || ended) return;
+  ripple(ptr.x, ptr.y, 1);
+  if (wait === 'hold') { holding = true; holdT = 0; }
+}
+function release() {
+  if (holding) { holding = false; holdT = 0; return; }
+  if (mode === 'space' && wait === 'take') return take();
+  advance(false);
+}
 addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
 // the light becomes the pill; you take it; what comes back is a ring
 function take() {
@@ -148,20 +160,46 @@ $('again').onclick = () => location.reload();
 
 // ---------- threshold ----------
 $('gentle').checked = params.has('gentle') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-$('enter').onclick = () => {
+let canVR = false;
+navigator.xr?.isSessionSupported?.('immersive-vr').then((ok) => {
+  canVR = ok;
+  if (ok) { $('enter3d').textContent = 'Enter in VR'; $('note3d').textContent = 'Headset detected. Trigger or pinch to go on. Take the headset off to stop.'; }
+}).catch(() => {});
+
+$('enter').onclick = () => begin('flat');
+$('enter3d').onclick = async () => {
+  try { space = createSpace($('gl3'), el); } catch (e) { console.error(e); }
+  if (!space) return begin('flat');
+  if (canVR) {
+    try {
+      xr = await space.startXR({
+        onPress: press, onRelease: release,
+        onEnd: () => { xr = null; document.body.classList.remove('headset'); if (live && !ended) setQuiet(true); requestAnimationFrame(tick); },
+      });
+      xr.requestAnimationFrame(tick);
+      document.body.classList.add('headset');
+    } catch (e) { console.error(e); xr = null; }
+  }
+  begin('space');
+};
+
+function begin(m) {
+  mode = m;
+  document.body.classList.toggle('space', m === 'space');
   K = $('gentle').checked ? 0.5 : 1;
   sound.start(K < 1);
-  if (!params.has('c')) document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!params.has('c') && !xr) document.documentElement.requestFullscreen?.().catch(() => {});
   el.threshold.hidden = true; el.stage.hidden = false;
   document.body.classList.add('live');
   live = true;
   const start = Math.max(0, CHAPTERS.findIndex((c) => c.id === params.get('c')));
   gotoChapter(start);
-};
+}
 
 // ---------- frame ----------
 let last = performance.now(), time = 0;
-function frame(nowMs) {
+function tick(nowMs, xrFrame) {
+  if (xr && !xrFrame) return;          // the headset drives the clock while it is on
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; time += dt;
   const ease = 1 - Math.exp(-dt / 2.2);
   const snap = 1 - Math.exp(-dt / 0.6);
@@ -219,13 +257,17 @@ function frame(nowMs) {
     }
   }
 
-  visual.render({
-    t: time, P, shake, ripples, beat: beat * K, zap: zap * K, zapY, quiet, shock, shockAmp,
-    ptr: [(ptr.cx - innerWidth / 2) / innerHeight, (innerHeight / 2 - ptr.cy) / innerHeight],
-  });
-  requestAnimationFrame(frame);
+  const st = { t: time, P, shake, ripples, beat: beat * K, zap: zap * K, zapY, quiet, shock, shockAmp,
+    ptr: [(ptr.cx - innerWidth / 2) / innerHeight, (innerHeight / 2 - ptr.cy) / innerHeight] };
+  if (mode === 'space') {
+    sweep += space.frame(dt, ptr, P.glass, xrFrame);
+    if (sweep > 0.35) { sweep = 0; if (live && !paused && !ended) ripple(ptr.x, ptr.y, 0.6); }
+    sound.listen(space.fwd, space.up);
+    space.render(st, xrFrame);
+  } else visual.render(st);
+  (xr || window).requestAnimationFrame(tick);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(tick);
 
 // for development and testing
-window.__nlh = { P, T, next: () => advance(true), goto: gotoChapter };
+window.__nlh = { P, T, next: () => advance(true), goto: gotoChapter, get space() { return space; } };

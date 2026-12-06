@@ -61,6 +61,18 @@ export class Sound {
     const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 220; ho.connect(hf); hf.connect(this.hum); ho.start();
   }
 
+  // Sounds have a place around your head; turning your head turns the room.
+  _at(d) {
+    const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1;
+    p.positionX.value = d[0]; p.positionY.value = d[1]; p.positionZ.value = d[2]; return p;
+  }
+  listen(f, u) {
+    const L = this.ctx && this.ctx.listener; if (!L) return;
+    if (L.forwardX) {
+      L.forwardX.value = f[0]; L.forwardY.value = f[1]; L.forwardZ.value = f[2];
+      L.upX.value = u[0]; L.upY.value = u[1]; L.upZ.value = u[2];
+    } else L.setOrientation(f[0], f[1], f[2], u[0], u[1], u[2]);
+  }
   _noise(when, dur) {
     const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;
     s.start(when, Math.random()); s.stop(when + dur); return s;
@@ -77,13 +89,14 @@ export class Sound {
   }
 
   // Your touch. Alive: a note that rings into the room. Numb: a small dead knock. Behind glass: late.
-  touch(x01, strength, P) {
+  touch(x01, strength, P, dir) {
     const c = this.ctx; if (!c) return;
     const when = c.currentTime + P.glass * 0.28, alive = (1 - P.numb) * strength;
     if (alive > 0.04) {
-      const f = SCALE[Math.min(SCALE.length - 1, Math.floor(x01 * SCALE.length))];
+      const f = SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.floor(x01 * SCALE.length)))];
+      const pn = this._at(dir || [x01 * 2 - 1, 0, -1]);
       const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f;
-      this._env(g, when, 0.16 * alive, 0.01, 1.8); o.connect(g); g.connect(this.out); g.connect(this.rv);
+      this._env(g, when, 0.2 * alive, 0.01, 1.8); o.connect(g); g.connect(pn); pn.connect(this.out); pn.connect(this.rv);
       o.start(when); o.stop(when + 2);
     }
     if (P.numb > 0.3) this._thump(when, 0.1 * P.numb * strength, 95);
@@ -95,7 +108,8 @@ export class Sound {
     if (name === 'slam') {
       const n = this._noise(now, 0.7), f = c.createBiquadFilter(), g = c.createGain();
       f.type = 'lowpass'; f.frequency.value = 500; this._env(g, now, 0.8 * this.k, 0.004, 0.5);
-      n.connect(f); f.connect(g); g.connect(this.out); g.connect(this.rv);
+      const pn = this._at([-0.8, 0, 0.6]);                       // behind you, down the hall
+      n.connect(f); f.connect(g); g.connect(pn); pn.connect(this.out); pn.connect(this.rv);
       this._thump(now, 0.7 * this.k, 60); this.kick = 1;
     } else if (name === 'zap') this._zap(now);
     else if (name === 'hit' || name === 'swallow') {
@@ -111,8 +125,9 @@ export class Sound {
   }
 
   _zap(now) {
-    const c = this.ctx, n = this._noise(now, 0.1), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
-    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.5; p.pan.value = rnd(-0.9, 0.9);
+    const c = this.ctx, n = this._noise(now, 0.1), f = c.createBiquadFilter(), g = c.createGain();
+    const za = rnd(0, 6.283), p = this._at([Math.sin(za), rnd(-0.4, 0.6), Math.cos(za)]);
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.5;
     this._env(g, now, 0.16 * this.k, 0.002, 0.06);
     const o = c.createOscillator(); o.type = 'square';
     o.frequency.setValueAtTime(1900, now); o.frequency.exponentialRampToValueAtTime(240, now + 0.07);
@@ -127,10 +142,12 @@ export class Sound {
     let t = now; const times = [];
     for (let i = 0; i < syl; i++) { const d = rnd(0.09, 0.2); times.push([t, d]); t += d + rnd(0.02, 0.09); }
     const n = this._noise(now, t - now + 0.1), hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 350;
-    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
+    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain();
     f1.type = f2.type = 'bandpass'; f1.Q.value = 6; f2.Q.value = 9; g.gain.value = 0.0001;
-    const side = Math.random() < 0.5 ? -1 : 1; p.pan.setValueAtTime(side * rnd(0.5, 1), now);
-    p.pan.linearRampToValueAtTime(side * rnd(0.1, 0.9), t);
+    // beside you or behind you, close, and moving
+    const side = Math.random() < 0.5 ? -1 : 1, a0 = side * rnd(0.9, 2.9), a1 = a0 + rnd(-0.9, 0.9), p = this._at([Math.sin(a0), rnd(-0.2, 0.3), -Math.cos(a0)]);
+    p.positionX.setValueAtTime(Math.sin(a0), now); p.positionX.linearRampToValueAtTime(Math.sin(a1), t);
+    p.positionZ.setValueAtTime(-Math.cos(a0), now); p.positionZ.linearRampToValueAtTime(-Math.cos(a1), t);
     for (const [s, d] of times) {
       f1.frequency.setValueAtTime(rnd(450, 950), s); f2.frequency.setValueAtTime(rnd(1300, 2700), s);
       g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(level * rnd(0.5, 1), s + d * 0.3);
@@ -174,7 +191,7 @@ export class Sound {
     }
     if (P.signal > 0.15) {
       this.whT -= dt;
-      if (this.whT <= 0) { this.whT = rnd(1, 1.5 + 5 * (1.1 - P.signal)); this._whisper(now, 0.11 * P.signal * (0.5 + 0.5 * k)); }
+      if (this.whT <= 0) { this.whT = rnd(1, 1.5 + 5 * (1.1 - P.signal)); this._whisper(now, 0.16 * P.signal * (0.5 + 0.5 * k)); }
     }
   }
 

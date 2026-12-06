@@ -9,6 +9,7 @@
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="gl3" aria-hidden="true"></canvas>
 
 <main id="stage" hidden>
   <div id="clock" hidden><span id="clock-time">3:14</span><span id="clock-night">night 41</span></div>
@@ -28,7 +29,11 @@
        Sudden sounds, unsteady images. Nothing strobes.</p>
     <p>Click or press space to go on. <kbd>Esc</kbd> to stop.</p>
     <label class="opt"><input type="checkbox" id="gentle"> Gentler: softer sound, less motion</label>
-    <button id="enter">Enter</button>
+    <div class="row">
+      <button id="enter">Enter</button>
+      <button id="enter3d" class="ghost">Enter in 3D</button>
+    </div>
+    <p class="small" id="note3d">3D surrounds you with it: move the mouse to look around. Open this page in a headset browser for VR.</p>
     <p class="small">If this is your life, you don't need to be shown it. This is for everyone else.</p>
   </div>
 </section>

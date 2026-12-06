@@ -59,13 +59,34 @@ From then on the piece is the story of that one action failing in different ways
   stopping abruptly, and gives crisis and peer resources.
 - Psychosis is shown from inside (certainty, significance, being addressed), not as horror imagery.
 
+## 3D and VR
+
+The start screen offers a second way in. It uses the same score, the same symptom vector and the
+same sound, drawn by a second shader in which every pixel is a direction, so the field wraps the
+whole sphere around the viewer.
+
+- **Headset (WebXR).** The light hangs two metres ahead; the words hang below it. Point with a
+  controller or hand, pull the trigger or pinch to go on. Taking the headset off lands in the
+  quiet room.
+- **Flat screen.** The view leans toward wherever the mouse goes.
+- **Sound** is binaural in every mode. Whispers sit beside and behind the head, the door slams
+  behind and to the left, each touch sounds from where the hand points, and turning the head
+  turns the room.
+- **Glass in a headset** collapses both eyes onto one viewpoint, so the world loses its depth and
+  becomes a picture on a pane fixed to the face. Signal opens eyes on every side, including behind.
+- Screen shake is reduced to 40% in a headset.
+
+WebXR needs HTTPS and a top-level page, so the headset path needs the site hosted on its own
+address. It has been exercised against a simulated headset only, not on a device.
+
 ## Architecture
 
 No dependencies, no build step. Open `index.html` from any static server.
 
 - `js/score.js`: the script. Chapters, lines, and the symptom vector each one sets. Edit this to
   change the piece; nothing else needs to know.
-- `js/visual.js`: one WebGL2 fragment shader. Each symptom is a uniform.
+- `js/visual.js`: the flat renderer. One WebGL2 fragment shader; each symptom is a uniform.
+- `js/space.js`: the surround renderer for 3D and WebXR, and the in-headset text.
 - `js/audio.js`: Web Audio, fully synthesised. Reads the same vector every frame.
 - `js/main.js`: runner, input, cursor, text effects, quiet room.
 
@@ -91,5 +112,5 @@ browser. Every chapter lands with a sub-bass hit and a pressure wave.
 5. **Captions and a text-only path** for viewers who can't use the audio or the motion.
 6. **Room-scale version.** One projector, four speakers, and a warm object to hold that goes cold.
    The same score file can drive it.
-7. **VR version** for chapter VIII in particular: hand tracking with latency and a body that isn't
-   quite yours.
+7. **Test and tune on real headsets**: frame rate, text placement, comfort. Then hand tracking with
+   latency for chapter VIII, and a body that isn't quite yours.
