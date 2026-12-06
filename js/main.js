@@ -1,0 +1,209 @@
+import { CHAPTERS } from './score.js';
+import { createVisual } from './visual.js';
+import { Sound } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const el = { stage: $('stage'), line: $('line'), chapter: $('chapter'), hint: $('hint'), pill: $('pill'),
+  clock: $('clock'), clockTime: $('clock-time'), clockNight: $('clock-night'), cursor: $('cursor'),
+  threshold: $('threshold'), quiet: $('quiet'), after: $('after') };
+
+const KEYS = ['warm', 'numb', 'flat', 'fog', 'night', 'wired', 'glass', 'signal', 'grief', 'ember'];
+const P = Object.fromEntries(KEYS.map((k) => [k, 0]));   // where the body is
+const T = { ...P, warm: 0.7 };                           // where it is being taken
+const params = new URLSearchParams(location.search);
+
+let visual;
+try { visual = createVisual($('gl')); } catch (e) { console.error(e); visual = { ok: false, render() {} }; }
+const sound = new Sound();
+
+let K = 1;                 // intensity: 1 full, .5 gentle
+let live = false, paused = false, locked = true, ended = false;
+let ci = 0, li = -1, line = null, wait = null, shownAt = 0, touches = 0;
+let holding = false, holdT = 0, altTimer = 0, altI = 0, wordTimer = 0;
+let beat = 0, zap = 0, zapY = 0, kick = 0, quiet = 0;
+const ptr = { x: innerWidth / 2, y: innerHeight / 2, cx: innerWidth / 2, cy: innerHeight / 2, travel: 0 };
+const ripples = Array.from({ length: 8 }, () => ({ x: 0, y: 0, age: 0, w: 0 }));
+let ri = 0;
+
+// ---------- text ----------
+function setText(text) {
+  el.line.innerHTML = text.split(' ').map((w) =>
+    `<span class="w">${w.replace(/\*(.+?)\*/, '<em>$1</em>')}</span>`).join(' ');
+}
+
+function showLine(L) {
+  line = L; locked = true;
+  el.line.classList.remove('on'); el.hint.classList.remove('on');
+  setTimeout(() => {
+    if (line !== L) return;
+    if (L.set) Object.assign(T, L.set);
+    if (L.cue) sound.cue(L.cue);
+    if (L.clock) { el.clockTime.textContent = L.clock[0]; el.clockNight.textContent = `night ${L.clock[1]}`; }
+    setText(L.t);
+    el.line.classList.toggle('doctor', L.voice === 'doctor');
+    el.line.classList.add('on');
+    wait = L.wait || null; touches = 0; holdT = 0; holding = false; altI = 0; altTimer = 2.2;
+    el.pill.hidden = wait !== 'take';
+    el.hint.textContent = { touch: 'move · touch', hold: 'press and hold', take: '' }[wait] ?? '·';
+    void el.hint.offsetWidth; el.hint.classList.add('on');
+    shownAt = performance.now(); locked = false;
+  }, 650);
+}
+
+function gotoChapter(i) {
+  ci = i; li = -1; line = null; locked = true; wait = null;
+  const ch = CHAPTERS[i];
+  if (!ch) return finish();
+  Object.assign(T, ch.set);
+  el.line.classList.remove('on'); el.hint.classList.remove('on'); el.pill.hidden = true;
+  el.clock.hidden = true;
+  el.chapter.innerHTML = `<div class="n">${ch.n}</div><div class="t">${ch.title}</div>`;
+  setTimeout(() => { if (ci === i) el.chapter.classList.add('on'); }, 700);
+  setTimeout(() => { if (ci === i) el.chapter.classList.remove('on'); }, 3600);
+  setTimeout(() => { if (ci === i) { el.clock.hidden = ch.id !== 'night'; next(); } }, 4800);
+}
+
+function next() {
+  const ch = CHAPTERS[ci];
+  if (!ch) return;
+  if (++li >= ch.lines.length) gotoChapter(ci + 1); else showLine(ch.lines[li]);
+}
+
+function advance(force) {
+  if (!live || paused || locked || ended) return;
+  if (performance.now() - shownAt < 900) return;
+  if (wait && !force) return;
+  next();
+}
+
+function finish() {
+  ended = true;
+  el.line.classList.remove('on'); el.hint.classList.remove('on');
+  setTimeout(() => { document.body.classList.remove('live'); el.after.hidden = false; }, 2500);
+}
+
+// ---------- touch ----------
+function ripple(x, y, strength) {
+  const r = ripples[ri]; ri = (ri + 1) % 8;
+  r.x = (x - innerWidth / 2) / innerHeight; r.y = (innerHeight / 2 - y) / innerHeight; r.age = 0;
+  r.w = strength * (1 - P.numb * 0.93);
+  sound.touch(x / innerWidth, strength, P);
+  if (wait === 'touch' && ++touches >= 7) { wait = null; locked = true; setTimeout(next, 2200); }
+}
+
+addEventListener('pointermove', (e) => {
+  ptr.travel += Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y);
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  if (live && !paused && !ended && ptr.travel > 150) { ptr.travel = 0; ripple(ptr.cx, ptr.cy, 0.6); }
+});
+addEventListener('pointerdown', (e) => {
+  if (!live || paused || ended || e.target.closest('.panel')) return;
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  if (e.pointerType !== 'mouse') { ptr.cx = ptr.x; ptr.cy = ptr.y; }
+  ripple(ptr.x, ptr.y, 1);
+  if (wait === 'hold') { holding = true; holdT = 0; }
+});
+addEventListener('pointerup', (e) => {
+  if (holding) { holding = false; holdT = 0; return; }
+  if (e.target === el.pill || e.target.closest('.panel')) return;
+  advance(false);
+});
+addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
+el.pill.addEventListener('click', () => { if (wait !== 'take') return; wait = null; el.pill.hidden = true; sound.cue('swallow'); next(); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && live && !ended) return setQuiet(!paused);
+  if (e.target.closest('.panel')) return;
+  if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    if (wait === 'take') sound.cue('swallow');
+    el.pill.hidden = true; holding = false;
+    advance(true);
+  }
+});
+
+// ---------- quiet room ----------
+function setQuiet(on) {
+  paused = on; sound.quiet(on);
+  el.quiet.hidden = !on; el.stage.hidden = on;
+  document.body.classList.toggle('live', !on);
+}
+$('resume').onclick = () => setQuiet(false);
+$('leave').onclick = () => { el.quiet.hidden = true; ended = true; el.after.hidden = false; };
+$('again').onclick = () => location.assign(location.pathname);
+
+// ---------- threshold ----------
+$('gentle').checked = params.has('gentle') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('enter').onclick = () => {
+  K = $('gentle').checked ? 0.5 : 1;
+  sound.start(K < 1);
+  if (!params.has('c')) document.documentElement.requestFullscreen?.().catch(() => {});
+  el.threshold.hidden = true; el.stage.hidden = false;
+  document.body.classList.add('live');
+  live = true;
+  const start = Math.max(0, CHAPTERS.findIndex((c) => c.id === params.get('c')));
+  gotoChapter(start);
+};
+
+// ---------- frame ----------
+let last = performance.now(), time = 0;
+function frame(nowMs) {
+  const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; time += dt;
+  const ease = 1 - Math.exp(-dt / 2.2);
+  for (const k of KEYS) P[k] += (T[k] - P[k]) * ease;
+  quiet += ((paused ? 1 : 0) - quiet) * (1 - Math.exp(-dt * 6));
+
+  if (!paused) sound.update(P, dt);
+  if (sound.beat) { beat = 1; sound.beat = 0; }
+  if (sound.zap) { zap = 1; zapY = Math.random() * 0.7 - 0.35; sound.zap = 0; }
+  if (sound.kick) { kick = 1; sound.kick = 0; }
+  beat *= Math.exp(-dt * 7); zap *= Math.exp(-dt * 14); kick *= Math.exp(-dt * 3.5);
+
+  // the instruction is to hold still; the body declines
+  if (holding && !paused) {
+    holdT += dt;
+    if (holdT > 5.5) { holding = false; wait = null; next(); }
+  }
+  const restless = holding ? Math.min(1, holdT / 4) : 0;
+
+  // behind glass, your hand arrives after you send it
+  const follow = 1 - Math.exp(-dt * (30 + (1.7 - 30) * P.glass));
+  ptr.cx += (ptr.x - ptr.cx) * follow; ptr.cy += (ptr.y - ptr.cy) * follow;
+  const jit = (P.wired * 5 + restless * 22 + kick * 14) * K;
+  const jx = (Math.sin(time * 53) + Math.sin(time * 87.3)) * jit, jy = (Math.sin(time * 61.7) + Math.sin(time * 79.1)) * jit;
+  el.cursor.style.transform = `translate(${ptr.cx + jx}px, ${ptr.cy + jy}px)`;
+
+  const amp = (P.wired * 0.0035 + restless * 0.011 + kick * 0.02) * K;
+  const shake = [(Math.sin(time * 31) + Math.sin(time * 47.3)) * amp, (Math.sin(time * 37.1) + Math.sin(time * 43.7)) * amp];
+
+  for (const r of ripples) if (r.w > 0) { r.age += dt; if (r.age > 4) r.w = 0; }
+
+  const s = document.documentElement.style;
+  s.setProperty('--fog', P.fog.toFixed(3)); s.setProperty('--glass', P.glass.toFixed(3));
+  s.setProperty('--numb', (P.numb * (1 - P.ember * 0.5)).toFixed(3));
+
+  // fog takes words; signal makes them mean too much; some lines rewrite themselves
+  if (live && !paused && line && !locked) {
+    wordTimer -= dt;
+    if (wordTimer <= 0) {
+      wordTimer = 0.8;
+      for (const w of el.line.children) {
+        w.classList.toggle('gone', Math.random() < P.fog * 0.3);
+        w.classList.toggle('sig', Math.random() < P.signal * 0.13);
+      }
+    }
+    if (line.alt) {
+      altTimer -= dt;
+      if (altTimer <= 0) { altTimer = 1.9; setText(line.alt[altI++ % line.alt.length]); }
+    }
+  }
+
+  visual.render({
+    t: time, P, shake, ripples, beat: beat * K, zap: zap * K, zapY, quiet,
+    ptr: [(ptr.cx - innerWidth / 2) / innerHeight, (innerHeight / 2 - ptr.cy) / innerHeight],
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// for development and testing
+window.__nlh = { P, T, next: () => advance(true), goto: gotoChapter };

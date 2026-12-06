@@ -1,0 +1,162 @@
+// Everything is synthesised. The same symptom vector that drives the image drives the sound.
+
+const CHORD = [146.83, 220.0, 277.18, 329.63, 369.99];                       // Dmaj9: "the song"
+const SCALE = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77];
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+export class Sound {
+  constructor() { this.ctx = null; this.beat = 0; this.zap = 0; this.kick = 0; }
+
+  start(gentle) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    this.k = gentle ? 0.5 : 1;
+    this.hbT = 0; this.whT = 2; this.zapT = 3; this.tickT = 0;
+
+    const out = this.out = ctx.createGain(); out.gain.value = 0;
+    const lp = this.lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 18000;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 8;
+    out.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
+    out.gain.setTargetAtTime(0.9, ctx.currentTime, 1.5);
+
+    // reverb: the room that feeling used to have
+    const len = ctx.sampleRate * 3.2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const rv = this.rv = ctx.createConvolver(); rv.buffer = ir;
+    const rvg = ctx.createGain(); rvg.gain.value = 0.5; rv.connect(rvg); rvg.connect(out);
+
+    const nb = this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+    // the song, twice: once alive (detuned saws, filter breathing, reverb), once as bare sines
+    const warm = this.warm = ctx.createGain(); warm.gain.value = 0;
+    const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; wf.Q.value = 0.7;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 350;
+    lfo.connect(lg); lg.connect(wf.frequency); lfo.start();
+    wf.connect(warm); warm.connect(out); warm.connect(rv);
+    const flat = this.flat = ctx.createGain(); flat.gain.value = 0; flat.connect(out);
+    for (const f of CHORD) {
+      for (const cents of [-7, 6]) {
+        const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+        const g = ctx.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(wf); o.start();
+      }
+      const s = ctx.createOscillator(); s.frequency.value = f;
+      const g = ctx.createGain(); g.gain.value = 0.06; s.connect(g); g.connect(flat); s.start();
+    }
+
+    // tinnitus and the hum of a house at 3am
+    this.tin = ctx.createGain(); this.tin.gain.value = 0; this.tin.connect(out);
+    for (const f of [7400, 7437]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(this.tin); o.start(); }
+    this.hum = ctx.createGain(); this.hum.gain.value = 0; this.hum.connect(out);
+    const ho = ctx.createOscillator(); ho.type = 'sawtooth'; ho.frequency.value = 50;
+    const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 220; ho.connect(hf); hf.connect(this.hum); ho.start();
+  }
+
+  _noise(when, dur) {
+    const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;
+    s.start(when, Math.random()); s.stop(when + dur); return s;
+  }
+  _env(g, when, peak, attack, decay) {
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), when + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + attack + decay);
+  }
+  _thump(when, level, f0 = 70) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, when + 0.12);
+    this._env(g, when, level, 0.006, 0.22); o.connect(g); g.connect(this.out); o.start(when); o.stop(when + 0.3);
+  }
+
+  // Your touch. Alive: a note that rings into the room. Numb: a small dead knock. Behind glass: late.
+  touch(x01, strength, P) {
+    const c = this.ctx; if (!c) return;
+    const when = c.currentTime + P.glass * 0.28, alive = (1 - P.numb) * strength;
+    if (alive > 0.04) {
+      const f = SCALE[Math.min(SCALE.length - 1, Math.floor(x01 * SCALE.length))];
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      this._env(g, when, 0.16 * alive, 0.01, 1.8); o.connect(g); g.connect(this.out); g.connect(this.rv);
+      o.start(when); o.stop(when + 2);
+    }
+    if (P.numb > 0.3) this._thump(when, 0.1 * P.numb * strength, 95);
+  }
+
+  cue(name) {
+    const c = this.ctx; if (!c) return;
+    const now = c.currentTime;
+    if (name === 'slam') {
+      const n = this._noise(now, 0.7), f = c.createBiquadFilter(), g = c.createGain();
+      f.type = 'lowpass'; f.frequency.value = 500; this._env(g, now, 0.8 * this.k, 0.004, 0.5);
+      n.connect(f); f.connect(g); g.connect(this.out); g.connect(this.rv);
+      this._thump(now, 0.7 * this.k, 60); this.kick = 1;
+    } else if (name === 'zap') this._zap(now);
+    else if (name === 'swallow') this._thump(now, 0.35, 110);
+  }
+
+  _zap(now) {
+    const c = this.ctx, n = this._noise(now, 0.1), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 1.5; p.pan.value = rnd(-0.9, 0.9);
+    this._env(g, now, 0.16 * this.k, 0.002, 0.06);
+    const o = c.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(1900, now); o.frequency.exponentialRampToValueAtTime(240, now + 0.07);
+    const og = c.createGain(); this._env(og, now, 0.04 * this.k, 0.002, 0.07);
+    n.connect(f); f.connect(g); g.connect(p); o.connect(og); og.connect(p); p.connect(this.out);
+    o.start(now); o.stop(now + 0.1); this.zap = 1;
+  }
+
+  // Almost-words: breath through two moving formants, somewhere off to one side.
+  _whisper(now, level) {
+    const c = this.ctx, syl = Math.floor(rnd(3, 9));
+    let t = now; const times = [];
+    for (let i = 0; i < syl; i++) { const d = rnd(0.09, 0.2); times.push([t, d]); t += d + rnd(0.02, 0.09); }
+    const n = this._noise(now, t - now + 0.1), hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 350;
+    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
+    f1.type = f2.type = 'bandpass'; f1.Q.value = 6; f2.Q.value = 9; g.gain.value = 0.0001;
+    const side = Math.random() < 0.5 ? -1 : 1; p.pan.setValueAtTime(side * rnd(0.5, 1), now);
+    p.pan.linearRampToValueAtTime(side * rnd(0.1, 0.9), t);
+    for (const [s, d] of times) {
+      f1.frequency.setValueAtTime(rnd(450, 950), s); f2.frequency.setValueAtTime(rnd(1300, 2700), s);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(level * rnd(0.5, 1), s + d * 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    }
+    n.connect(hp); hp.connect(f1); hp.connect(f2); f1.connect(g); f2.connect(g); g.connect(p); p.connect(this.out); p.connect(this.rv);
+  }
+
+  update(P, dt) {
+    const c = this.ctx; if (!c) return;
+    const now = c.currentTime, k = this.k, set = (param, v, tc = 0.6) => param.setTargetAtTime(v, now, tc);
+    set(this.warm.gain, P.warm * (1 - P.flat) * (1 - P.night) * 0.55);
+    set(this.flat.gain, P.flat * 0.5);
+    set(this.tin.gain, (P.night * 0.008 + P.wired * 0.013 + P.signal * 0.005) * k);
+    set(this.hum.gain, P.night * 0.07);
+    // fog muffles, glass puts the whole world in another room
+    const cut = Math.exp(Math.log(18000) + (Math.log(2200) - Math.log(18000)) * P.fog);
+    set(this.lp.frequency, cut + (700 - cut) * P.glass, 0.4);
+
+    this.hbT -= dt;
+    if (this.hbT <= 0) {
+      const period = 60 / (58 + P.wired * 72), lvl = P.wired * 0.5 + P.night * 0.2 + P.grief * 0.22;
+      this.hbT = period;
+      if (lvl > 0.03) { this._thump(now, lvl); this._thump(now + period * 0.3, lvl * 0.65, 60); this.beat = 1; }
+    }
+    if (P.night > 0.3) {
+      this.tickT -= dt;
+      if (this.tickT <= 0) {
+        this.tickT = 1;
+        const n = this._noise(now, 0.02), f = c.createBiquadFilter(), g = c.createGain();
+        f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3; this._env(g, now, 0.05 * P.night, 0.001, 0.012);
+        n.connect(f); f.connect(g); g.connect(this.out);
+      }
+    }
+    if (P.wired > 0.35) {
+      this.zapT -= dt;
+      if (this.zapT <= 0) { this.zapT = rnd(2.5, 7) / k; this._zap(now); }
+    }
+    if (P.signal > 0.15) {
+      this.whT -= dt;
+      if (this.whT <= 0) { this.whT = rnd(1, 1.5 + 5 * (1.1 - P.signal)); this._whisper(now, 0.11 * P.signal * (0.5 + 0.5 * k)); }
+    }
+  }
+
+  quiet(on) { if (this.ctx) this.out.gain.setTargetAtTime(on ? 0 : 0.9, this.ctx.currentTime, on ? 0.25 : 1.2); }
+}
