@@ -178,7 +178,7 @@ $('gentle').checked = params.has('gentle') || matchMedia('(prefers-reduced-motio
 let canVR = false;
 navigator.xr?.isSessionSupported?.('immersive-vr').then((ok) => {
   canVR = ok;
-  if (ok) { $('enter3d').textContent = 'Enter in VR'; $('note3d').textContent = 'Headset detected. Trigger or pinch to go on. Take the headset off to stop.'; }
+  if (ok) { $('enter3d').textContent = 'Enter in VR'; $('how').textContent = 'Trigger to go on. Headset off to stop.'; }
 }).catch(() => {});
 
 $('enter').onclick = () => begin('flat');
