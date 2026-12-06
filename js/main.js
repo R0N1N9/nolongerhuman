@@ -129,7 +129,7 @@ function setQuiet(on) {
 }
 $('resume').onclick = () => setQuiet(false);
 $('leave').onclick = () => { el.quiet.hidden = true; ended = true; el.after.hidden = false; };
-$('again').onclick = () => location.assign(location.pathname);
+$('again').onclick = () => location.reload();
 
 // ---------- threshold ----------
 $('gentle').checked = params.has('gentle') || matchMedia('(prefers-reduced-motion: reduce)').matches;
