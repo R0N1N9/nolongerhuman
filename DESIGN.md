@@ -34,7 +34,7 @@ From then on the piece is the story of that one action failing in different ways
 | IX Signal | Psychosis | Colour returns; the field forms rings around you and looks back | Almost-words, off to one side | Text rewrites itself; random words glow with significance |
 | X The room | Medical disbelief | Flat, grey, distant | Dry | The doctor's lines, in a colder typeface |
 | XI What's left | Grief for the self | Black; an ember lights inside the ring | Slow heart | |
-| XII Witness | | The ember answers, faintly | A note, quietly | A small ripple comes back |
+| XII Witness | | Still dark. "Turn the lights back on?" Yes: everything returns at once, full colour, the ring refilled. No: it stays dark and the ember answers faintly | Yes: the song, whole, in major. No: open fifths | The viewer is given the choice the people this is about are not. Yes: "You can turn it back on. They can't." No: "They weren't asked." |
 
 ## Principles
 

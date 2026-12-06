@@ -66,7 +66,7 @@ vec3 scene(vec2 p){
   float dead = uNumb;
   vec3 selfc = mix(vec3(1., .72, .42), vec3(.4, .41, .43), dead) * (1. - uNight * .6) * (1. - uGrief * .55);
   vec3 pillc = mix(vec3(.98, .97, .94), vec3(.62, .74, .9), smoothstep(-.004, .004, p.x)) * (.9 + .1 * smoothstep(.0, -.06, sd));
-  float hole = uHollow > .001 ? under(uHollow * (rr - .014), .006, d) : 0.;  // emptied from the centre out
+  float hole = under(uHollow * (rr - .014), .006, d) * smoothstep(.02, .1, uHollow);  // emptied from the centre out
   float glow = exp(-max(sd, 0.) * mix(5., 24., max(dead, uGrief * .8)));
   col += mix(selfc, vec3(.85, .9, 1.), uPill) * glow * mix(.55, .1, dead) * (1. - hole * .9) * (1. - uPill * .45);
   float inner = fbm(p * 6. + q * 2. + uT * .1, 1.) * (1. - uPill);

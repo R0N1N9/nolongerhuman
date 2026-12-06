@@ -4,7 +4,7 @@ import { createSpace } from './space.js';
 import { Sound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const el = { stage: $('stage'), line: $('line'), chapter: $('chapter'), hint: $('hint'), pill: $('pill'),
+const el = { choice: $('choice'), stage: $('stage'), line: $('line'), chapter: $('chapter'), hint: $('hint'), pill: $('pill'),
   clock: $('clock'), clockTime: $('clock-time'), clockNight: $('clock-night'), cursor: $('cursor'),
   threshold: $('threshold'), quiet: $('quiet'), after: $('after') };
 
@@ -42,13 +42,15 @@ function showLine(L) {
     if (line !== L) return;
     if (L.set) Object.assign(T, L.set);
     if (L.cue) sound.cue(L.cue);
+    if (L.cue === 'dawn') impact(1);
+    if (L.dark != null) sound.setDark(L.dark);
     if (L.clock) { clockTo = L.clock[0] + (L.clock[0] < clockNow ? 1440 : 0); el.clockNight.textContent = `night ${L.clock[1]}`; }
     setText(L.t);
     el.line.classList.toggle('doctor', L.voice === 'doctor');
     el.line.classList.add('on');
     wait = L.wait || null; touches = 0; holdT = 0; holding = false; altI = 0; altTimer = 2.2;
-    el.pill.hidden = wait !== 'take';
-    el.hint.textContent = { touch: 'move · touch', hold: 'press and hold', take: '' }[wait] ?? '·';
+    el.pill.hidden = wait !== 'take'; el.choice.hidden = wait !== 'choice';
+    el.hint.textContent = { touch: 'move · touch', hold: 'press and hold', take: '', choice: '' }[wait] ?? '·';
     void el.hint.offsetWidth; el.hint.classList.add('on');
     shownAt = performance.now(); locked = false;
   }, 450);
@@ -60,7 +62,7 @@ function gotoChapter(i) {
   if (!ch) return finish();
   Object.assign(T, ch.set);
   sound.setDark(ch.dark);
-  el.line.classList.remove('on'); el.hint.classList.remove('on'); el.pill.hidden = true;
+  el.line.classList.remove('on'); el.hint.classList.remove('on'); el.pill.hidden = true; el.choice.hidden = true;
   el.clock.hidden = true;
   el.chapter.innerHTML = `<div class="n">${ch.n}</div><div class="t">${ch.title}</div>`;
   setTimeout(() => {
@@ -125,6 +127,7 @@ function press() {
 function release() {
   if (holding) { holding = false; holdT = 0; return; }
   if (mode === 'space' && wait === 'take') return take();
+  if (xr && wait === 'choice') return choose(space.ptr[0] < 0);     // in a headset: point left for yes, right for no
   advance(false);
 }
 addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
@@ -138,9 +141,20 @@ function take() {
   setTimeout(next, 2600);
 }
 el.pill.addEventListener('click', take);
+// the one thing the viewer gets that the people this is about do not
+function choose(yes) {
+  if (wait !== 'choice' || locked) return;
+  const ch = CHAPTERS[ci];
+  ch.lines = ch.lines.slice(0, li + 1).concat(yes ? line.yes : line.no);
+  wait = null; el.choice.hidden = true;
+  next();
+}
+$('yes').onclick = () => choose(true);
+$('no').onclick = () => choose(false);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && live && !ended) return setQuiet(!paused);
   if (e.target.closest('.panel')) return;
+  if (wait === 'choice') { if (/^y$/i.test(e.key)) choose(true); else if (/^n$/i.test(e.key)) choose(false); return; }
   if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
     if (wait === 'take') return take();

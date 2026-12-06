@@ -15,7 +15,8 @@
 //
 // Line fields: t text (*word* = emphasis) · set vector nudges · cue sound/visual event
 //   wait 'touch' | 'take' | 'hold' · alt [variants the line rewrites itself into]
-//   voice 'doctor' · clock [time, night]
+//   voice 'doctor' · clock [time, night] · dark (change of key mid-chapter)
+//   wait 'choice' with yes: [lines] and no: [lines]: the chapter continues down the branch chosen
 // Chapter field dark (0..6): how far the music has fallen from major. 6 is the ending: open fifths.
 
 const v = (o) => ({ warm: 0, numb: 0, flat: 0, fog: 0, night: 0, wired: 0, glass: 0, signal: 0, grief: 0, ember: 0, pill: 0, hollow: 1, ...o });
@@ -113,11 +114,22 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'witness', dark: 6, n: 'XII', title: 'Witness', set: v({ grief: 0.7, ember: 1, numb: 0.5, flat: 0.2, warm: 0.3 }),
+    // The viewer is offered what the people this is about are not: a way back.
+    id: 'witness', dark: 5, n: 'XII', title: 'Witness', set: v({ grief: 1, numb: 1, flat: 0.6, ember: 0.7 }),
     lines: [
-      { t: 'You can close this. They can’t.' },
-      { t: 'Believe them.' },
-      { t: 'Touch.', wait: 'touch' },
+      {
+        t: 'Turn the lights back on?', wait: 'choice',
+        yes: [
+          { t: 'You can turn it back on. They can’t.', dark: 0, cue: 'dawn', set: { grief: 0, numb: 0, flat: 0, ember: 0, hollow: 0, warm: 1 } },
+          { t: 'Believe them.' },
+          { t: 'Touch.', wait: 'touch' },
+        ],
+        no: [
+          { t: 'They weren’t asked.' },
+          { t: 'Believe them.', dark: 6, set: { ember: 1, numb: 0.5, grief: 0.8 } },
+          { t: 'Touch.', wait: 'touch' },
+        ],
+      },
     ],
   },
 ];

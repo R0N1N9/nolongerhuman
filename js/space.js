@@ -81,7 +81,7 @@ vec3 scene(vec3 ro, vec3 rd){
     float dead = uNumb;
     vec3 selfc = mix(vec3(1., .72, .42), vec3(.4, .41, .43), dead) * (1. - uNight * .6) * (1. - uGrief * .55);
     vec3 pillc = mix(vec3(.98, .97, .94), vec3(.62, .74, .9), smoothstep(-.004, .004, p.x)) * (.9 + .1 * smoothstep(.0, -.06, sd));
-    float hole = uHollow > .001 ? under(uHollow * (rr - .014), .006, d) : 0.;
+    float hole = under(uHollow * (rr - .014), .006, d) * smoothstep(.02, .1, uHollow);
     float glow = exp(-max(sd, 0.) * mix(5., 24., max(dead, uGrief * .8)));
     col += mix(selfc, vec3(.85, .9, 1.), uPill) * glow * mix(.55, .1, dead) * (1. - hole * .9) * (1. - uPill * .45);
     float inner = fbm(vec3(p * 6. + q * 2., uT * .1), 1.) * (1. - uPill);
@@ -182,7 +182,7 @@ function createPainter(dom) {
   let lineA = 0, chapA = 0;
   return {
     canvas: cv,
-    paint(inHeadset) {
+    paint(inHeadset, ptrX = 0) {
       lineA += ((dom.line.classList.contains('on') ? 1 : 0) - lineA) * 0.3;
       chapA += ((dom.chapter.classList.contains('on') ? 1 : 0) - chapA) * 0.25;
       c.clearRect(0, 0, 1024, 512);
@@ -221,8 +221,14 @@ function createPainter(dom) {
           }
         });
         c.textAlign = 'center';
-        const hint = dom.hint.textContent, said = inHeadset
-          ? { 'move · touch': 'point · trigger', 'press and hold': 'hold the trigger', '·': 'trigger' }[hint] ?? hint : hint;
+        if (!dom.choice.hidden) {
+          c.font = `34px ${serif}`;
+          for (const [word, x, on] of [['Y E S', 352, ptrX < 0], ['N O', 672, ptrX >= 0]]) {
+            c.globalAlpha = lineA * (on ? 1 : 0.45); c.fillStyle = on ? '#f0a35a' : '#e9e4da'; c.fillText(word, x, 420);
+          }
+        }
+        const hint = dom.choice.hidden ? dom.hint.textContent : 'point · trigger', said = inHeadset
+          ? ({ 'move · touch': 'point · trigger', 'press and hold': 'hold the trigger', '·': 'trigger' }[hint] ?? hint) : hint;
         c.globalAlpha = lineA * 0.4; c.fillStyle = '#8f8b84'; c.font = `20px ${serif}`;
         c.fillText(said.toUpperCase().split('').join(' '), 512, 470);
       }
@@ -306,7 +312,7 @@ export function createSpace(canvas, dom) {
       paintT -= 1;
       gl.uniform1f(U.uTextOn, session ? 1 : 0);      // in a headset the words hang in the room; on a screen they stay on the glass
       if (session && paintT <= 0) {
-        paintT = 4; painter.paint(!!session);
+        paintT = 4; painter.paint(!!session, api.ptr[0]);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, painter.canvas);
       }
       const P = s.P;

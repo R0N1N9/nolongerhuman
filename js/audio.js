@@ -128,6 +128,15 @@ export class Sound {
       const pn = this._at([-0.8, 0, 0.6]);                       // behind you, down the hall
       n.connect(f); f.connect(g); g.connect(pn); pn.connect(this.out); pn.connect(this.rv);
       this._thump(now, 0.7 * this.k, 60); this.kick = 1;
+    } else if (name === 'dawn') {
+      // the lights: every note of the song at once, rising into the room
+      [0, 7, 12, 16, 19, 23, 26].forEach((semi, i) => {
+        const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle';
+        o.frequency.value = 146.83 * Math.pow(2, semi / 12);
+        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.07, now + 0.5 + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 6);
+        o.connect(g); g.connect(this.out); g.connect(this.rv); o.start(now); o.stop(now + 6.2);
+      });
     } else if (name === 'zap') this._zap(now);
     else if (name === 'hit' || name === 'swallow') {
       // a chapter lands in the chest

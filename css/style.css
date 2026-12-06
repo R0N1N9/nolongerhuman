@@ -57,6 +57,14 @@ body.space #cursor { display: none !important; }
 #pill { position: fixed; left: 50%; top: 50%; width: 54vh; height: 20vh; transform: translate(-50%, -50%);
   border: 0; border-radius: 10vh; background: none; pointer-events: auto; cursor: none; }
 #pill[hidden] { display: none; }
+#choice { position: fixed; bottom: 4.5vh; left: 0; right: 0; display: flex; justify-content: center; gap: 5rem;
+  pointer-events: auto; animation: win 1.2s ease 1.2s backwards; }
+#choice[hidden] { display: none; }
+#choice button { background: none; border: 0; border-bottom: 1px solid transparent; padding: .5em .2em; cursor: none;
+  color: var(--ink); font-family: var(--voice); font-size: 1.05rem; letter-spacing: .32em; text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(0,0,0,.9); transition: color .3s, border-color .3s; }
+#choice button:hover, #choice button:focus-visible { color: var(--amber); border-color: var(--amber); outline: none; }
+body.headset #choice { display: none; }
 #pill:focus-visible { outline: 1px solid var(--amber); outline-offset: 8px; }
 
 #cursor { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px;
