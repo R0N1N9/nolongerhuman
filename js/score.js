@@ -10,6 +10,7 @@
 //   signal  meaning returns in the wrong places (psychosis)
 //   grief   what is left
 //   ember   the part that stays lit
+//   silence your touch makes no sound at all
 //   pill    the self takes the shape of the pill
 //   hollow  the self, emptied: a ring where the light was
 //
@@ -19,7 +20,7 @@
 //   wait 'choice' with yes: [lines] and no: [lines]: the chapter continues down the branch chosen
 // Chapter field dark (0..6): how far the music has fallen from major. 6 is the ending: open fifths.
 
-const v = (o) => ({ warm: 0, numb: 0, flat: 0, fog: 0, night: 0, wired: 0, glass: 0, signal: 0, grief: 0, ember: 0, pill: 0, hollow: 1, ...o });
+const v = (o) => ({ warm: 0, numb: 0, flat: 0, fog: 0, night: 0, wired: 0, glass: 0, signal: 0, grief: 0, ember: 0, silence: 0, pill: 0, hollow: 1, ...o });
 
 export const CHAPTERS = [
   {
@@ -30,7 +31,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'rx', dark: 0, n: 'II', title: 'The prescription', set: v({ warm: 0.9, hollow: 0 }),
+    id: 'rx', dark: 0, n: 'II', title: 'The “medicine”', set: v({ warm: 0.9, hollow: 0 }),
     lines: [
       { t: 'You asked for help.' },
       { t: '“Side effects are mild. They pass.”', voice: 'doctor' },
@@ -106,7 +107,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'left', dark: 5, n: 'XI', title: 'What’s left', set: v({ grief: 1, numb: 1, flat: 0.6 }),
+    id: 'left', dark: 5, n: 'XI', title: 'What’s left', set: v({ grief: 1, numb: 1, flat: 0.6, silence: 1 }),
     lines: [
       { t: 'You remember exactly who you were.' },
       { t: 'You grieve someone. The someone is you. No one else knows there was a death.' },
@@ -115,18 +116,18 @@ export const CHAPTERS = [
   },
   {
     // The viewer is offered what the people this is about are not: a way back.
-    id: 'witness', dark: 5, n: 'XII', title: 'Witness', set: v({ grief: 1, numb: 1, flat: 0.6, ember: 0.7 }),
+    id: 'witness', dark: 5, n: 'XII', title: 'Witness', set: v({ grief: 1, numb: 1, flat: 0.6, ember: 0.7, silence: 1 }),
     lines: [
       {
         t: 'Turn the lights back on?', wait: 'choice',
         yes: [
-          { t: 'You can turn it back on. They can’t.', dark: 0, cue: 'dawn', set: { grief: 0, numb: 0, flat: 0, ember: 0, hollow: 0, warm: 1 } },
+          { t: 'You can turn it back on. They can’t.', dark: 0, cue: 'dawn', set: { grief: 0, numb: 0, flat: 0, ember: 0, hollow: 0, warm: 1, silence: 0 } },
           { t: 'Believe them.' },
           { t: 'Touch.', wait: 'touch' },
         ],
         no: [
-          { t: 'They weren’t asked.' },
-          { t: 'Believe them.', dark: 6, set: { ember: 1, numb: 0.5, grief: 0.8 } },
+          { t: 'They weren’t asked.', dark: 6, set: { silence: 0 } },      // sound comes back slowly, in open fifths
+          { t: 'Believe them.', set: { ember: 1, numb: 0.5, grief: 0.8 } },
           { t: 'Touch.', wait: 'touch' },
         ],
       },

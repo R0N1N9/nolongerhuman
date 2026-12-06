@@ -105,6 +105,8 @@ export class Sound {
   // Your touch. Alive: a note that rings into the room. Numb: a small dead knock. Behind glass: late.
   touch(x01, strength, P, dir) {
     const c = this.ctx; if (!c) return;
+    strength *= 1 - (P.silence || 0);          // in What's left, nothing answers at all
+    if (strength < 0.02) return;
     const d = this.dark, sour = Math.min(d, 5);   // darker chapters keep a thin, sour note alive under the knock
     const when = c.currentTime + P.glass * 0.28, alive = Math.max(1 - P.numb, sour * 0.05) * strength;
     if (alive > 0.04) {

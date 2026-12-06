@@ -24,7 +24,7 @@ From then on the piece is the story of that one action failing in different ways
 | Chapter | Injury | What happens to the image | What happens to the sound | What happens to your touch |
 |---|---|---|---|---|
 | I Before | | Warm, flowing, saturated | Detuned chord, slow filter, long reverb | Ripple and a ringing note |
-| II The prescription | | The light reshapes into a two-tone pill. Taken, it returns whole | A sub-bass impact and a shock wave through the field | You take it yourself |
+| II The "medicine" | | The light reshapes into a two-tone pill. Taken, it returns whole | A sub-bass impact and a shock wave through the field | You take it yourself |
 | III Numb | PSSD, bodily numbness | The light turns to grey stone; its glow pulls in | Notes thin out | Ripples shrink to nothing; the note becomes a dull knock |
 | IV Flat | Anhedonia | Colour and contrast drain | The same chord as bare sine waves, no room | Registers; means nothing |
 | V Fog | Cognitive fog | Fine detail dissolves into haze | High frequencies close down | Words in the text go missing while you read |
@@ -33,8 +33,8 @@ From then on the piece is the story of that one action failing in different ways
 | VIII Glass | DP/DR | The world shrinks into a pane with a misaligned double; the light empties from the centre into a hollow ring, and stays one | Everything moves to another room | Your hand arrives late, and so does its sound |
 | IX Signal | Psychosis | Colour returns; the field forms rings around you and looks back | Almost-words, off to one side | Text rewrites itself; random words glow with significance |
 | X The room | Medical disbelief | Flat, grey, distant | Dry | The doctor's lines, in a colder typeface |
-| XI What's left | Grief for the self | Black; an ember lights inside the ring | Slow heart | |
-| XII Witness | | Still dark. "Turn the lights back on?" Yes: everything returns at once, full colour, the ring refilled. No: it stays dark and the ember answers faintly | Yes: the song, whole, in major. No: open fifths | The viewer is given the choice the people this is about are not. Yes: "You can turn it back on. They can't." No: "They weren't asked." |
+| XI What's left | Grief for the self | Black; an ember lights inside the ring | Slow heart | Total silence: no note, no knock |
+| XII Witness | | Still dark. "Turn the lights back on?" Yes: everything returns at once, full colour, the ring refilled. No: it stays dark and the ember answers faintly | Touch stays silent until the answer, then fades back in. Yes: the song, whole, in major. No: open fifths | The viewer is given the choice the people this is about are not. Yes: "You can turn it back on. They can't." No: "They weren't asked." |
 
 ## Principles
 

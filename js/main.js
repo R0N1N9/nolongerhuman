@@ -8,7 +8,7 @@ const el = { choice: $('choice'), stage: $('stage'), line: $('line'), chapter: $
   clock: $('clock'), clockTime: $('clock-time'), clockNight: $('clock-night'), cursor: $('cursor'),
   threshold: $('threshold'), quiet: $('quiet'), after: $('after') };
 
-const KEYS = ['warm', 'numb', 'flat', 'fog', 'night', 'wired', 'glass', 'signal', 'grief', 'ember', 'pill', 'hollow'];
+const KEYS = ['warm', 'numb', 'flat', 'fog', 'night', 'wired', 'glass', 'signal', 'grief', 'ember', 'silence', 'pill', 'hollow'];
 const P = Object.fromEntries(KEYS.map((k) => [k, 0]));   // where the body is
 const T = { ...P, warm: 0.7 };                           // where it is being taken
 const params = new URLSearchParams(location.search);
