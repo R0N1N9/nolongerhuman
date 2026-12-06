@@ -59,6 +59,7 @@ function gotoChapter(i) {
   const ch = CHAPTERS[i];
   if (!ch) return finish();
   Object.assign(T, ch.set);
+  sound.setDark(ch.dark);
   el.line.classList.remove('on'); el.hint.classList.remove('on'); el.pill.hidden = true;
   el.clock.hidden = true;
   el.chapter.innerHTML = `<div class="n">${ch.n}</div><div class="t">${ch.title}</div>`;
@@ -131,7 +132,7 @@ addEventListener('contextmenu', (e) => { if (live) e.preventDefault(); });
 function take() {
   if (wait !== 'take') return;
   wait = null; el.pill.hidden = true; locked = true;
-  T.pill = 0; T.hollow = 1; T.warm = 0.75;
+  T.pill = 0; T.warm = 0.75;
   sound.cue('swallow'); impact(1);
   el.line.classList.remove('on'); el.hint.classList.remove('on');
   setTimeout(next, 2600);
@@ -202,8 +203,8 @@ function tick(nowMs, xrFrame) {
   if (xr && !xrFrame) return;          // the headset drives the clock while it is on
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; time += dt;
   const ease = 1 - Math.exp(-dt / 2.2);
-  const snap = 1 - Math.exp(-dt / 0.6);
-  for (const k of KEYS) P[k] += (T[k] - P[k]) * (k === 'pill' || k === 'hollow' ? snap : ease);
+  const snap = 1 - Math.exp(-dt / 0.6), hollowing = 1 - Math.exp(-dt / 1.5);
+  for (const k of KEYS) P[k] += (T[k] - P[k]) * (k === 'pill' ? snap : k === 'hollow' ? hollowing : ease);
   shock += dt;
   if (clockNow < clockTo) {            // the hours go by without you
     clockNow = Math.min(clockTo, clockNow + dt * Math.max(60, (clockTo - clockNow) * 2.5));

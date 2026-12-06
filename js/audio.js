@@ -1,11 +1,23 @@
 // Everything is synthesised. The same symptom vector that drives the image drives the sound.
 
 const CHORD = [146.83, 220.0, 277.18, 329.63, 369.99];                       // Dmaj9: "the song"
-const SCALE = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77];
+// What your touch plays, in semitones above D. It starts major and loses a note to the dark each step:
+// the third falls, then the sixth, then the second, then the fifth. The last is the ending: open fifths.
+const SCALES = [[0, 2, 4, 7, 9], [0, 2, 3, 7, 9], [0, 2, 3, 7, 8], [0, 1, 3, 7, 8], [0, 1, 3, 6, 8], [0, 1, 3, 6, 10], [0, 7, 12, 19, 24]];
+// The song does the same, but only after Flat has played it back with the same notes.
+const CHORDS = [[0, 7, 11, 14, 16], [0, 7, 11, 14, 16], [0, 7, 11, 14, 16], [0, 7, 10, 14, 15], [0, 7, 10, 13, 15], [0, 6, 10, 13, 15], [0, 7, 12, 14, 19]];
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class Sound {
-  constructor() { this.ctx = null; this.beat = 0; this.zap = 0; this.kick = 0; }
+  constructor() { this.ctx = null; this.beat = 0; this.zap = 0; this.kick = 0; this.dark = 0; }
+
+  setDark(level) {
+    this.dark = level;
+    if (!this.ctx) return;
+    CHORDS[level].forEach((semi, i) => {
+      for (const o of this.voices[i]) o.frequency.setTargetAtTime(146.83 * Math.pow(2, semi / 12), this.ctx.currentTime, 1.2);
+    });
+  }
 
   start(gentle) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -36,13 +48,15 @@ export class Sound {
     lfo.connect(lg); lg.connect(wf.frequency); lfo.start();
     wf.connect(warm); warm.connect(out); warm.connect(rv);
     const flat = this.flat = ctx.createGain(); flat.gain.value = 0; flat.connect(out);
+    this.voices = [];
     for (const f of CHORD) {
+      const grp = []; this.voices.push(grp);
       for (const cents of [-7, 6]) {
         const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
-        const g = ctx.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(wf); o.start();
+        const g = ctx.createGain(); g.gain.value = 0.05; o.connect(g); g.connect(wf); o.start(); grp.push(o);
       }
       const s = ctx.createOscillator(); s.frequency.value = f;
-      const g = ctx.createGain(); g.gain.value = 0.06; s.connect(g); g.connect(flat); s.start();
+      const g = ctx.createGain(); g.gain.value = 0.06; s.connect(g); g.connect(flat); s.start(); grp.push(s);
     }
 
     // tinnitus and the hum of a house at 3am
@@ -91,11 +105,14 @@ export class Sound {
   // Your touch. Alive: a note that rings into the room. Numb: a small dead knock. Behind glass: late.
   touch(x01, strength, P, dir) {
     const c = this.ctx; if (!c) return;
-    const when = c.currentTime + P.glass * 0.28, alive = (1 - P.numb) * strength;
+    const d = this.dark, sour = Math.min(d, 5);   // darker chapters keep a thin, sour note alive under the knock
+    const when = c.currentTime + P.glass * 0.28, alive = Math.max(1 - P.numb, sour * 0.05) * strength;
     if (alive > 0.04) {
-      const f = SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.floor(x01 * SCALE.length)))];
+      const i = Math.max(0, Math.min(9, Math.floor(x01 * 10))), drop = d >= 3 && d < 6 ? 0.5 : 1;
+      const f = 293.66 * drop * Math.pow(2, (SCALES[d][i % 5] + 12 * Math.floor(i / 5)) / 12);
       const pn = this._at(dir || [x01 * 2 - 1, 0, -1]);
       const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      if (d < 6) o.detune.value = rnd(-1, 1) * sour * 7;
       this._env(g, when, 0.2 * alive, 0.01, 1.8); o.connect(g); g.connect(pn); pn.connect(this.out); pn.connect(this.rv);
       o.start(when); o.stop(when + 2);
     }

@@ -24,9 +24,9 @@ From then on the piece is the story of that one action failing in different ways
 | Chapter | Injury | What happens to the image | What happens to the sound | What happens to your touch |
 |---|---|---|---|---|
 | I Before | | Warm, flowing, saturated | Detuned chord, slow filter, long reverb | Ripple and a ringing note |
-| II The prescription | | The light reshapes into a two-tone pill. Taken, it returns as a hollow ring, and stays one | A sub-bass impact and a shock wave through the field | You take it yourself |
+| II The prescription | | The light reshapes into a two-tone pill. Taken, it returns whole | A sub-bass impact and a shock wave through the field | You take it yourself |
 | III Numb | PSSD, bodily numbness | The light turns to grey stone; its glow pulls in | Notes thin out | Ripples shrink to nothing; the note becomes a dull knock |
-| IV Flat | Anhedonia | Colour and contrast drain | The same chord as bare sine waves, no room | Registers; means nothing |
+| IV Flat | Anhedonia | Colour and contrast drain; the light empties from the centre into a hollow ring, and stays one | The same chord as bare sine waves, no room | Registers; means nothing |
 | V Fog | Cognitive fog | Fine detail dissolves into haze | High frequencies close down | Words in the text go missing while you read |
 | VI Night | Insomnia | Near-black, a red clock, night 41 then 112 | Mains hum, ticking, tinnitus, your own heart | |
 | VII Wired | Dysregulation, akathisia | Tremor, thin jolts of light | Heart at 130, startle, electrical zaps | You are told to hold still; the cursor will not |
@@ -47,6 +47,14 @@ From then on the piece is the story of that one action failing in different ways
 5. **The harm has two parts**: the injury, and being told it didn't happen. Chapter X is not optional.
 6. **No false ending, no hopeless one.** There is no cure to show. The ending offers what is real:
    being believed, not being alone, and the fact that some people improve.
+
+## Key
+
+The notes under the viewer's hand start in D major. Each chapter takes one bright note away: the
+third falls in Numb, the sixth in Flat, the second in Fog, the fifth in Wired, and from Fog on the
+notes drop an octave and drift out of tune. The song itself stays major through Flat, so that
+"same notes" is true, then slides to minor, flat-nine and diminished. The ending is open fifths:
+neither major nor minor.
 
 ## Care
 
