@@ -38,7 +38,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'numb', dark: 1, n: 'III', title: 'Numb', set: v({ warm: 0.7, numb: 0.5, hollow: 0 }),
+    id: 'numb', dark: 0, n: 'III', title: 'Numb', set: v({ warm: 0.7, numb: 0.5, hollow: 0 }),
     lines: [
       { t: 'First, the body.' },
       { t: 'Touch.', wait: 'touch', set: { numb: 0.9, warm: 0.6 } },
@@ -48,22 +48,22 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'flat', dark: 2, n: 'IV', title: 'Flat', set: v({ warm: 0.5, numb: 0.85, flat: 1, hollow: 0 }),
+    id: 'flat', dark: 0, n: 'IV', title: 'Flat', set: v({ warm: 0.5, numb: 0.85, flat: 1, hollow: 0 }),
     lines: [
-      { t: 'The song that used to undo you.', set: { hollow: 1 } },
+      { t: 'The song that used to undo you.' },
       { t: 'Same notes.' },
       { t: 'This is not sadness. Sadness is a feeling.' },
     ],
   },
   {
-    id: 'fog', dark: 3, n: 'V', title: 'Fog', set: v({ warm: 0.2, numb: 0.8, flat: 0.8, fog: 1 }),
+    id: 'fog', dark: 0, n: 'V', title: 'Fog', set: v({ warm: 0.2, numb: 0.8, flat: 0.8, fog: 1, hollow: 0 }),
     lines: [
       { t: 'You read the sentence. You read the sentence. You read the' },
       { t: 'You were quick once. People still speak to that person.' },
     ],
   },
   {
-    id: 'night', dark: 3, n: 'VI', title: 'Night', set: v({ night: 1, numb: 0.8, flat: 0.7, fog: 0.3 }),
+    id: 'night', dark: 1, n: 'VI', title: 'Night', set: v({ night: 1, numb: 0.8, flat: 0.7, fog: 0.3, hollow: 0 }),
     lines: [
       { t: 'Exhausted. The switch is gone.', clock: [194, 41] },
       { t: 'The birds start.', clock: [292, 41] },
@@ -71,7 +71,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'wired', dark: 4, n: 'VII', title: 'Wired', set: v({ wired: 0.85, night: 0.3, numb: 0.8, flat: 0.5, fog: 0.2 }),
+    id: 'wired', dark: 2, n: 'VII', title: 'Wired', set: v({ wired: 0.85, night: 0.3, numb: 0.8, flat: 0.5, fog: 0.2, hollow: 0 }),
     lines: [
       { t: 'A door closes. Your body hears a gunshot.', cue: 'slam', set: { wired: 1 } },
       { t: 'Hold still.', wait: 'hold' },
@@ -80,16 +80,16 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'glass', dark: 4, n: 'VIII', title: 'Glass', set: v({ glass: 1, numb: 0.9, flat: 0.7, wired: 0.12, fog: 0.25, warm: 0.3 }),
+    id: 'glass', dark: 3, n: 'VIII', title: 'Glass', set: v({ glass: 1, numb: 0.9, flat: 0.7, wired: 0.12, fog: 0.25, warm: 0.3, hollow: 0 }),
     lines: [
-      { t: 'One morning the world is behind glass.' },
+      { t: 'One morning the world is behind glass.', set: { hollow: 1 } },   // nobody home: the light empties here
       { t: 'Move your hand. Watch it arrive.', wait: 'touch' },
       { t: 'Your mother’s face. Correct in every detail. It means nothing.' },
       { t: 'You know what is real. You cannot *feel* that it is.' },
     ],
   },
   {
-    id: 'signal', dark: 5, n: 'IX', title: 'Signal', set: v({ signal: 0.7, warm: 0.6, numb: 0.7, flat: 0.1, wired: 0.4, glass: 0.15, night: 0.15 }),
+    id: 'signal', dark: 4, n: 'IX', title: 'Signal', set: v({ signal: 0.7, warm: 0.6, numb: 0.7, flat: 0.1, wired: 0.4, glass: 0.15, night: 0.15 }),
     lines: [
       { t: 'Then meaning returns. All of it. In the wrong places.', set: { signal: 1 } },
       { t: 'You are safe here.', alt: ['You are seen here.', 'You are the one they mean.', 'You are safe here.', 'You were always the one they meant.'] },

@@ -2,10 +2,10 @@
 
 const CHORD = [146.83, 220.0, 277.18, 329.63, 369.99];                       // Dmaj9: "the song"
 // What your touch plays, in semitones above D. It starts major and loses a note to the dark each step:
-// the third falls, then the sixth, then the second, then the fifth. The last is the ending: open fifths.
+// the third falls (at Night, not before), then the sixth, then the second, then the fifth. The last is the ending: open fifths.
 const SCALES = [[0, 2, 4, 7, 9], [0, 2, 3, 7, 9], [0, 2, 3, 7, 8], [0, 1, 3, 7, 8], [0, 1, 3, 6, 8], [0, 1, 3, 6, 10], [0, 7, 12, 19, 24]];
-// The song does the same, but only after Flat has played it back with the same notes.
-const CHORDS = [[0, 7, 11, 14, 16], [0, 7, 11, 14, 16], [0, 7, 11, 14, 16], [0, 7, 10, 14, 15], [0, 7, 10, 13, 15], [0, 6, 10, 13, 15], [0, 7, 12, 14, 19]];
+// The song follows: major until Night, then minor, flat-nine, diminished.
+const CHORDS = [[0, 7, 11, 14, 16], [0, 7, 10, 14, 15], [0, 7, 10, 14, 15], [0, 7, 10, 13, 15], [0, 6, 10, 13, 15], [0, 6, 10, 13, 15], [0, 7, 12, 14, 19]];
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class Sound {
