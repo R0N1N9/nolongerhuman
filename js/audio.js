@@ -189,7 +189,7 @@ export class Sound {
     const now = c.currentTime, k = this.k, set = (param, v, tc = 0.6) => param.setTargetAtTime(v, now, tc);
     set(this.warm.gain, P.warm * (1 - P.flat) * (1 - P.night) * 0.55);
     set(this.flat.gain, P.flat * 0.5);
-    set(this.tin.gain, (P.night * 0.008 + P.wired * 0.013 + P.signal * 0.005) * k);
+    set(this.tin.gain, (P.night * 0.008 + P.wired * 0.013 + P.signal * 0.005 + P.grief * 0.006) * k);   // and in what's left: a faint ringing, alone
     set(this.hum.gain, P.night * 0.07);
     set(this.sig.gain, P.signal * 0.05);
     set(this.surge.gain, (restless * 0.3 + P.wired * 0.02) * k, 0.15);
