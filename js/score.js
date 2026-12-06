@@ -43,7 +43,7 @@ export const CHAPTERS = [
     lines: [
       { t: 'First, the body.' },
       { t: 'Touch.', wait: 'touch', set: { numb: 0.9, warm: 0.6 } },
-      { t: 'Skin feels like rubber.', set: { numb: 1 } },
+      { t: 'Sensitive skin now feels like rubber.', set: { numb: 1 } },
       { t: 'You stop the drug. Nothing returns.', set: { warm: 0.45 } },
       { t: 'It has a name: PSSD. It has no treatment.' },
     ],
